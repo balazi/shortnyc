@@ -570,6 +570,10 @@ performance is comparable to validation performance; no fixed pass/fail toleranc
 rubric. If the selected model predates this metadata, rerun training, select the best new model, and
 assign that artifact version the `prod` alias before running the test step.
 
+Recorded result (W&B run `7da0de5s`, `test_model`, against `random_forest_export` v12): validation
+MAE 33.80, test MAE 33.29, test R² 0.58. The test MAE is about 1.5% below the validation MAE, so the
+model generalizes and shows no sign of overfitting.
+
 ### Visualize the pipeline
 You can now go to W&B, open the Artifacts section, select the model export artifact, then open its
 ``Lineage`` view. You will see a representation of your pipeline.
