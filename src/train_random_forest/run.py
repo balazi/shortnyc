@@ -110,7 +110,7 @@ def go(args):
         args.output_artifact,
         type="model_export",
         description="Trained Random Forest regression pipeline",
-        metadata=rf_config,
+        metadata={**rf_config, "validation_mae": float(mae)},
     )
     model_artifact.add_dir("random_forest_dir")
     run.log_artifact(model_artifact)

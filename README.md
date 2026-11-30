@@ -563,6 +563,13 @@ activate it explicitly on the command line:
 > mlflow run . -P steps=test_regression_model
 ```
 
+The training step stores its validation MAE in the exported model artifact. The test step logs
+`validation_mae`, `test_mae`, `mae_delta_vs_validation`, and (when validation MAE is nonzero)
+`test_to_validation_mae_ratio` to the W&B run summary. Compare these metrics to verify that test
+performance is comparable to validation performance; no fixed pass/fail tolerance is imposed by the
+rubric. If the selected model predates this metadata, rerun training, select the best new model, and
+assign that artifact version the `prod` alias before running the test step.
+
 ### Visualize the pipeline
 You can now go to W&B, open the Artifacts section, select the model export artifact, then open its
 ``Lineage`` view. You will see a representation of your pipeline.
@@ -580,6 +587,8 @@ git push origin 1.0.0
 
 If you use GitHub, create a GitHub release from the existing `1.0.0` tag. If you need a refresher, see GitHub's
 [release instructions](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository#creating-a-release).
+For this submission, verify that both [GitHub Releases](https://github.com/balazi/shortnyc/releases)
+are published from the `1.0.0` and `1.0.1` tags; annotated Git tags alone are not GitHub Releases.
 If you use Azure Repos, the pushed annotated tag is the release marker; follow the course's GitHub-to-Azure
 Translation Guide linked from the
 [classroom release lesson](https://learn.udacity.com/cd0581?lessonKey=5de3616a-fdf4-42b5-a3d1-5fabcc70e537&conceptKey=0aa75274-19f7-4726-853c-42e8ca129a8e&version=1.4&locale=en-us).
@@ -630,6 +639,9 @@ GitHub users should also create a release from the `1.0.1` tag. Retry the remote
 ``-v 1.0.1``. Now the run should succeed and voila,
 you have trained your new model on the new data.
 
+Any fixes made after `1.0.1` must be committed and released as the next patch version (for example
+`1.0.2`), with a corresponding GitHub Release for GitHub submissions.
+
 ## Submission
 
 Replace these fields in your copy of this README with your own links and platform choice:
@@ -643,11 +655,18 @@ Submit the same information in **Submission Details**:
 1. Your public W&B `nyc_airbnb` project.
 2. Your selected source repository URL, identified as GitHub or Azure Repos.
 
+For this submission, enter `Repository platform: GitHub` and
+`Repository URL: https://github.com/balazi/shortnyc` in **Submission Details**.
+
 Make the `nyc_airbnb` W&B project public. A GitHub repository must be accessible to the reviewer as required by the
 classroom. For the Azure ZIP route, the repository URL identifies the source and the ZIP supplies the review evidence;
 the Azure repository does not have to be public. Include both URLs in this README and in **Submission Details**, even
 when the submission UI labels that field optional; both links are required for review. Never embed secrets in either
 URL.
+
+Before submitting, verify that the W&B project is public and contains the required sample, cleaned/split data,
+training runs, `reference` and `prod` aliases, and model lineage. Also enter the two links above in the submission
+form; those account- and submission-specific settings cannot be set from this repository.
 
 GitHub users submit the repository URL and its two releases directly. If you use the Azure ZIP upload route, prepare
 the ZIP from a fresh clone of the Azure repository URL you submitted. Do not use a generated source ZIP because it

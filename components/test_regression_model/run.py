@@ -10,6 +10,7 @@ import pandas as pd
 from sklearn.metrics import mean_absolute_error
 
 from wandb_utils.log_artifact import log_artifact
+from metrics import compare_mae
 
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)-15s %(message)s")
@@ -24,7 +25,15 @@ def go(args):
     logger.info("Downloading artifacts")
     # Download input artifact. This will also log that this script is using this
     # particular version of the artifact
-    model_local_path = run.use_artifact(args.mlflow_model).download()
+    model_artifact = run.use_artifact(args.mlflow_model)
+    validation_mae = model_artifact.metadata.get("validation_mae")
+    if validation_mae is None:
+        run.finish(exit_code=1)
+        raise ValueError(
+            "The selected model artifact has no validation_mae metadata. "
+            "Retrain the model with the current pipeline before evaluating the test set."
+        )
+    model_local_path = model_artifact.download()
 
     # Download test dataset
     test_dataset_path = run.use_artifact(args.test_dataset).file()
@@ -44,10 +53,20 @@ def go(args):
 
     logger.info(f"Score: {r_squared}")
     logger.info(f"MAE: {mae}")
+    comparison = compare_mae(float(validation_mae), float(mae))
+    logger.info(
+        "Test MAE comparison: validation=%s, test=%s, delta=%s",
+        comparison["validation_mae"],
+        comparison["test_mae"],
+        comparison["mae_delta_vs_validation"],
+    )
+    if "test_to_validation_mae_ratio" in comparison:
+        logger.info("Test/validation MAE ratio: %s", comparison["test_to_validation_mae_ratio"])
 
-    # Log MAE and r2
-    run.summary['r2'] = r_squared
-    run.summary['mae'] = mae
+    run.summary["r2"] = r_squared
+    run.summary["mae"] = mae
+    run.summary.update(comparison)
+    run.finish()
 
 
 if __name__ == "__main__":
