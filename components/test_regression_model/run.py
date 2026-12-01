@@ -4,6 +4,7 @@ This step takes the best model, tagged with the "prod" tag, and tests it against
 """
 import argparse
 import logging
+import os
 import wandb
 import mlflow
 import pandas as pd
@@ -36,7 +37,10 @@ def go(args):
     model_local_path = model_artifact.download()
 
     # Download test dataset
-    test_dataset_path = run.use_artifact(args.test_dataset).file()
+    test_dataset_dir = run.use_artifact(args.test_dataset).download(
+        root=os.path.join("artifacts", args.test_dataset.replace(":", "_"))
+    )
+    test_dataset_path = os.path.join(test_dataset_dir, "test_data.csv")
 
     # Read test dataset
     X_test = pd.read_csv(test_dataset_path)
