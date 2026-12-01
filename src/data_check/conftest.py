@@ -1,6 +1,13 @@
+import os
+
 import pytest
 import pandas as pd
 import wandb
+
+
+def _download_root(artifact_spec):
+    # ':' in "name:alias" is not a valid Windows path character
+    return os.path.join("artifacts", artifact_spec.replace(":", "_"))
 
 
 def pytest_addoption(parser):
@@ -17,7 +24,8 @@ def data(request):
 
     # Download input artifact. This will also note that this script is using this
     # particular version of the artifact
-    data_path = run.use_artifact(request.config.option.csv).file()
+    data_path = run.use_artifact(request.config.option.csv).file(
+        root=_download_root(request.config.option.csv))
 
     if data_path is None:
         pytest.fail("You must provide the --csv option on the command line")
@@ -33,7 +41,8 @@ def ref_data(request):
 
     # Download input artifact. This will also note that this script is using this
     # particular version of the artifact
-    data_path = run.use_artifact(request.config.option.ref).file()
+    data_path = run.use_artifact(request.config.option.ref).file(
+        root=_download_root(request.config.option.ref))
 
     if data_path is None:
         pytest.fail("You must provide the --ref option on the command line")
