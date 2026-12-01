@@ -54,7 +54,7 @@ def go(args):
     ######################################
     # Use run.use_artifact(...).file() to get the train and validation artifact (args.trainval_artifact)
     # and save the returned path in train_local_path
-    trainval_local_path = run.use_artifact(args.trainval_artifact).file()
+    trainval_local_path = run.use_artifact(args.trainval_artifact).file(root=os.path.join("artifacts", args.trainval_artifact.replace(":", "_")))
     ######################################
 
     X = pd.read_csv(trainval_local_path)
