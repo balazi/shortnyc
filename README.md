@@ -6,6 +6,13 @@ to be retrained with the same cadence, necessitating an end-to-end pipeline that
 
 In this project you will build such a pipeline.
 
+## Project Links
+
+- **W&B project (public):** https://wandb.ai/balajicode-aaa/nyc_airbnb
+- **Repository platform:** GitHub
+- **Repository URL:** https://github.com/balazi/shortnyc
+- **GitHub Releases:** https://github.com/balazi/shortnyc/releases
+
 ## Table of contents
 
 - [Introduction](#build-an-ML-Pipeline-for-Short-Term-Rental-Prices-in-NYC)
@@ -676,6 +683,14 @@ Submit the same information in **Submission Details**:
 
 For this submission, enter `Repository platform: GitHub` and
 `Repository URL: https://github.com/balazi/shortnyc` in **Submission Details**.
+
+Paste this into the **Student Note** / Submission Details field:
+
+```
+Repository platform: GitHub
+Repository URL: https://github.com/balazi/shortnyc
+W&B project (public): https://wandb.ai/balajicode-aaa/nyc_airbnb
+```
 
 Make the `nyc_airbnb` W&B project public. A GitHub repository must be accessible to the reviewer as required by the
 classroom. For the Azure ZIP route, the repository URL identifies the source and the ZIP supplies the review evidence;
