@@ -3,6 +3,7 @@
 
 import argparse
 import logging
+import os
 
 import pandas as pd
 import wandb
@@ -17,7 +18,9 @@ def go(args):
     run.config.update(args)
 
     logger.info("Loading input artifact %s", args.input_artifact)
-    artifact_local_path = run.use_artifact(args.input_artifact).file()
+    # ':' in "name:alias" is not a valid Windows path character
+    download_root = os.path.join("artifacts", args.input_artifact.replace(":", "_"))
+    artifact_local_path = run.use_artifact(args.input_artifact).file(root=download_root)
     df = pd.read_csv(artifact_local_path)
 
     logger.info("Filtering prices outside [%s, %s]", args.min_price, args.max_price)
