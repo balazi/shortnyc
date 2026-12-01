@@ -115,3 +115,5 @@ random_forest_dir/
 multirun/
 
 src/basic_cleaning/clean_sample.csv
+# Local W&B credentials and run outputs
+.wandb/

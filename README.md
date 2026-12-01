@@ -133,7 +133,7 @@ The project should keep this root-level structure as you work:
 ├── EDA.ipynb                  # created during the EDA
 ├── components/               # reusable components supplied by the starter
 └── src/
-    ├── basic_cleaning/        # provided scaffold; complete its TODOs
+    ├── basic_cleaning/        # implemented cleaning step
     ├── data_check/
     ├── eda/
     └── train_random_forest/
@@ -211,9 +211,8 @@ then you can execute as usual:
 ```bash
 mlflow run .
 ```
-This selects every default step. In the starter, only the download call is implemented; later branches still contain
-student TODOs and may simply execute `pass`. A zero exit status therefore does not mean that the pipeline is complete.
-After implementing each step, verify its expected W&B artifacts, tests, and metrics.
+This selects every default step. All pipeline steps are implemented in this repository. After changing any step,
+verify its expected W&B artifacts, tests, and metrics.
 
 When developing it is useful to be able to run one step at the time. Say you want to run only
 the ``download`` step. The `main.py` is written so that the steps are defined at the top of the file, in the 
@@ -356,7 +355,7 @@ Now we transfer the data processing we have done as part of the EDA to a new ``b
 step that starts from the ``sample.csv`` artifact and create a new artifact ``clean_sample.csv`` 
 with the cleaned data:
 
-1. The starter kit provides a stub in `src/basic_cleaning`. Reuse that directory; do not run Cookiecutter over it.
+1. The starter kit provides a completed `src/basic_cleaning`. Reuse that directory; do not run Cookiecutter over it.
    If the directory is missing from an older starter, use the setup example above to generate it once with the name
    `basic_cleaning` and the comma-separated parameter names listed below. The step should accept the parameters
    ``input_artifact``
@@ -364,7 +363,7 @@ with the cleaned data:
    ``output_type`` (the type for the output artifact), ``output_description`` 
    (a description for the output artifact), ``min_price`` (the minimum price to consider)
    and ``max_price`` (the maximum price to consider). The provided directory contains `conda.yml`, `MLproject`, and
-   `run.py`; its TODO markers are part of the exercise.
+   `run.py`, all fully implemented.
    
 2. Modify ``src/basic_cleaning/run.py`` and ``MLproject`` to fill in the parameter types and descriptions (look for
    comments like ``INSERT TYPE HERE`` and ``INSERT DESCRIPTION HERE``). In ``MLproject``, use ``type: string`` for
@@ -515,9 +514,12 @@ two other parameters (this is NOT the solution to this step):
 ```bash
 > mlflow run . \
   -P steps=train_random_forest \
-  -P hydra_options="modeling.random_forest.max_depth=10,50,100 modeling.random_forest.n_estimators=100,200,500 -m"
+  -P hydra_options="modeling.max_tfidf_features=10,15,30 modeling.random_forest.max_features=0.1,0.33,0.5,0.75,1 -m"
 ```
-you can change this command line to accomplish your task.
+
+This is a 3-by-5 Cartesian grid and therefore schedules 15 distinct training configurations. The split artifacts
+must already exist in W&B before running this training-only sweep. For a ready-to-run command, use
+`scripts/run_hyperparameter_search.sh`. After the sweep, inspect the completed W&B runs and their MAE values.
 
 While running this simple experimentation is enough to complete this project, you can also explore more and see if 
 you can improve the performance. You can also look at the Hydra documentation for even more ways to do hyperparameters 
@@ -546,7 +548,20 @@ extract a good amount of information from the feature.
 
 Go to the artifact section of the selected job, and select the
 `random_forest_export` output artifact. In its **Aliases** section, add the ``prod`` version alias to mark it as
-"production ready".
+"production ready". Alternatively, the repository helper selects the artifact with the lowest recorded
+`validation_mae` among finished `train_random_forest` runs and assigns `prod` to that exact version:
+
+```bash
+python scripts/wandb_admin.py --entity "$WANDB_ENTITY" --project nyc_airbnb --promote-best
+```
+
+To also update the local `config.yaml` defaults from that selected run before committing a release, add
+`--write-config`. Review the diff before committing:
+
+```bash
+python scripts/wandb_admin.py --entity "$WANDB_ENTITY" --project nyc_airbnb --promote-best --write-config
+git diff -- config.yaml
+```
 
 ### Test
 Use the provided step ``test_regression_model`` to test your production model against the
@@ -668,9 +683,11 @@ the Azure repository does not have to be public. Include both URLs in this READM
 when the submission UI labels that field optional; both links are required for review. Never embed secrets in either
 URL.
 
-Before submitting, verify that the W&B project is public and contains the required sample, cleaned/split data,
-training runs, `reference` and `prod` aliases, and model lineage. Also enter the two links above in the submission
-form; those account- and submission-specific settings cannot be set from this repository.
+Before submitting, follow [`W_AND_B_VERIFICATION.md`](W_AND_B_VERIFICATION.md) to verify the W&B project is public
+and contains the required sample, cleaned/split data, at least three different training runs, `reference` and `prod`
+aliases, and model lineage. The helper script can create/check aliases and report experiment runs, but project
+visibility and the submission form are account-side settings that must be confirmed by the submitter. Also enter the
+two links above in the submission form.
 
 GitHub users submit the repository URL and its two releases directly. If you use the Azure ZIP upload route, prepare
 the ZIP from a fresh clone of the Azure repository URL you submitted. Do not use a generated source ZIP because it
@@ -715,8 +732,7 @@ mlflow run .
 ```
 
 Confirm that conda is installed, that the development environment is active, and that you ran the command from the
-repository root. Then identify which step failed and inspect that step's own environment and logs. The starter's
-unimplemented TODO branches are still incomplete even when `mlflow run .` returns successfully.
+repository root. Then identify which step failed and inspect that step's own environment and logs.
 
 
 ## License

@@ -68,7 +68,7 @@ def go(args):
 
     logger.info("Preparing sklearn pipeline")
 
-    sk_pipe, processed_features = get_inference_pipeline(rf_config, args.max_tfidf_features)
+    sk_pipe = get_inference_pipeline(rf_config, args.max_tfidf_features)
 
     # Then fit it to the X_train, y_train data
     logger.info("Fitting")
@@ -118,7 +118,7 @@ def go(args):
     ######################################
 
     # Plot feature importance
-    fig_feat_imp = plot_feature_importance(sk_pipe, processed_features)
+    fig_feat_imp = plot_feature_importance(sk_pipe)
 
     ######################################
     # Here we save r_squared under the "r2" key
@@ -136,17 +136,18 @@ def go(args):
     run.finish()
 
 
-def plot_feature_importance(pipe, feat_names):
-    # We collect the feature importance for all non-nlp features first
-    feat_imp = pipe["random_forest"].feature_importances_[: len(feat_names)-1]
-    # For the NLP feature we sum across all the TF-IDF dimensions into a global
-    # NLP importance
-    nlp_importance = sum(pipe["random_forest"].feature_importances_[len(feat_names) - 1:])
-    feat_imp = np.asarray(np.append(feat_imp, nlp_importance))  # Using np.asarray for future compatibility
-    fig_feat_imp, sub_feat_imp = plt.subplots(figsize=(10, 10), layout='constrained')  # Using constrained layout
+def plot_feature_importance(pipe):
+    # Map every transformed column back to its source via the fitted preprocessor. The TF-IDF columns
+    # produced from "name" are identified by their prefix and summed into one global NLP importance.
+    transformed_names = pipe["preprocessor"].get_feature_names_out()
+    importances = pipe["random_forest"].feature_importances_
+    is_nlp = np.array([name.startswith("transform_name__") for name in transformed_names])
+    feat_labels = [name.split("__", 1)[1] for name in transformed_names[~is_nlp]] + ["name_nlp"]
+    feat_imp = np.append(importances[~is_nlp], importances[is_nlp].sum())
+    fig_feat_imp, sub_feat_imp = plt.subplots(figsize=(10, 10), layout='constrained')
     sub_feat_imp.bar(np.arange(feat_imp.shape[0]), feat_imp, color="r", align="center")
     sub_feat_imp.set_xticks(np.arange(feat_imp.shape[0]))
-    sub_feat_imp.set_xticklabels(feat_names, rotation=90)
+    sub_feat_imp.set_xticklabels(feat_labels, rotation=90)
     return fig_feat_imp
 
 
@@ -167,7 +168,7 @@ def get_inference_pipeline(rf_config, max_tfidf_features):
     # 2 - A OneHotEncoder() step to encode the variable
     non_ordinal_categorical_preproc = make_pipeline(
         SimpleImputer(strategy="most_frequent"),
-        OneHotEncoder(handle_unknown="ignore"),
+        OneHotEncoder(),
     )
     ######################################
 
@@ -190,7 +191,7 @@ def get_inference_pipeline(rf_config, max_tfidf_features):
     # a review for a long time), and then we create a new feature from it,
     date_imputer = make_pipeline(
         SimpleImputer(strategy='constant', fill_value='2010-01-01'),
-        FunctionTransformer(delta_date_feature, check_inverse=False, validate=False)
+        FunctionTransformer(delta_date_feature, check_inverse=False, validate=False, feature_names_out="one-to-one")
     )
 
     # Some minimal NLP for the "name" column
@@ -225,8 +226,6 @@ def get_inference_pipeline(rf_config, max_tfidf_features):
         remainder="drop",  # This drops the columns that we do not transform
     )
 
-    processed_features = ordinal_categorical + non_ordinal_categorical + zero_imputed + ["last_review", "name"]
-
     # Create random forest
     random_forest = RandomForestRegressor(**rf_config)
 
@@ -242,7 +241,7 @@ def get_inference_pipeline(rf_config, max_tfidf_features):
         ]
     )
 
-    return sk_pipe, processed_features
+    return sk_pipe
 
 
 if __name__ == "__main__":
