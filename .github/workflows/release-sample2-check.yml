@@ -2,6 +2,15 @@ name: Release 1.0.0 on sample2.csv
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to run
+        required: true
+        default: "1.0.0"
+      steps:
+        description: Comma-separated MLflow steps
+        required: true
+        default: "download,basic_cleaning,data_check"
 
 jobs:
   run-release-on-sample2:
@@ -19,10 +28,10 @@ jobs:
       - name: Install MLflow
         shell: bash -el {0}
         run: pip install mlflow==3.3.2
-      - name: Run release 1.0.0 from the Git tag on sample2.csv
+      - name: Run the selected release tag on sample2.csv
         shell: bash -el {0}
         run: |
           mlflow run https://github.com/${{ github.repository }}.git \
-            --version 1.0.0 \
-            -P steps=download,basic_cleaning,data_check \
+            --version "${{ inputs.tag }}" \
+            -P steps="${{ inputs.steps }}" \
             -P hydra_options="etl.sample='sample2.csv'"
