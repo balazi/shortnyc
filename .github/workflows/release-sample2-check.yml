@@ -1,0 +1,28 @@
+name: Release 1.0.0 on sample2.csv
+
+on:
+  workflow_dispatch:
+
+jobs:
+  run-release-on-sample2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      WANDB_API_KEY: ${{ secrets.WANDB_API_KEY }}
+      WANDB_PROJECT: nyc_airbnb
+      WANDB_ENTITY: balajicode-aaa
+    steps:
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          auto-activate-base: true
+          python-version: "3.10"
+      - name: Install MLflow
+        shell: bash -el {0}
+        run: pip install mlflow==3.3.2
+      - name: Run release 1.0.0 from the Git tag on sample2.csv
+        shell: bash -el {0}
+        run: |
+          mlflow run https://github.com/${{ github.repository }}.git \
+            --version 1.0.0 \
+            -P steps=download,basic_cleaning,data_check \
+            -P hydra_options="etl.sample='sample2.csv'"
