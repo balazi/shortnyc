@@ -481,6 +481,12 @@ step with:
 > mlflow run . -P steps="data_check"
 ```
 
+Verified results (W&B project `nyc_airbnb`):
+- `data_check`: 6/6 tests pass on `clean_sample.csv:latest` (v4) against `clean_sample.csv:reference` (v1).
+- Hyperparameter search: 19 finished `train_random_forest` runs with distinct configurations (`scripts/run_hyperparameter_search.sh`).
+- Production model: `random_forest_export:prod` is v19 (run `feasible-valley-53`, validation MAE 33.80). It was retrained because the earlier best run `happy-frost-28` (MAE 31.90) had no `validation_mae` metadata.
+- Test set: test MAE 33.29, R² 0.581; test/validation MAE ratio 0.985.
+
 
 ### Data splitting
 Use the provided component called ``train_val_test_split`` to extract and segregate the test set. 
